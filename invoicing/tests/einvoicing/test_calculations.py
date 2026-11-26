@@ -6,7 +6,7 @@ from invoicing.einvoicing.calculations import (
     LineInput, ReconciliationError, compute, compute_for_invoice, reconcile, round_amount,
 )
 from invoicing.einvoicing.vat import VatCategory
-from invoicing.models import Item
+from invoicing.models import Invoice, Item
 
 
 D = Decimal
@@ -157,6 +157,30 @@ class TestInvoiceAdapter:
 
         assert invoice.vat is None
         assert totals.categories == {'O'}
+        reconcile(totals, invoice)
+
+    def test_credit_note_in_negative_amounts(self, invoice_factory, item_factory):
+        invoice = invoice_factory(type=Invoice.TYPE.CREDIT_NOTE, already_paid=D('-10.00'))
+        item_factory(invoice, quantity=D('2'), unit_price=D('-50.00'), tax_rate=D('23'))
+        invoice.refresh_from_db()
+        assert invoice.total == D('-123.00')
+
+        totals = compute_for_invoice(invoice)
+
+        assert totals.lines[0].input.unit_price == D('50.00')
+        assert totals.tax_inclusive_amount == D('123.00')
+        assert totals.tax_amount == D('23.00')
+        assert totals.payable_amount == D('113.00')
+        reconcile(totals, invoice)
+
+    def test_invoice_in_negative_amounts_is_not_turned_around(self, invoice_factory, item_factory):
+        invoice = invoice_factory()
+        item_factory(invoice, quantity=D('1'), unit_price=D('-50.00'), tax_rate=D('23'))
+        invoice.refresh_from_db()
+
+        totals = compute_for_invoice(invoice)
+
+        assert totals.tax_inclusive_amount == D('-61.50')
         reconcile(totals, invoice)
 
     def test_reconcile_refuses_cent_difference(self, invoice_factory, item_factory):

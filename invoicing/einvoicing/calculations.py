@@ -139,14 +139,30 @@ def _breakdown_order(item):
     return (category, -(rate or 0))
 
 
+def amount_sign(invoice):
+    """
+    -1 for a credit note kept in negative amounts, 1 for anything else.
+
+    A credit note may be kept either way: in positive amounts, or in negative
+    ones (the amount to be refunded). Its UBL document type already says the
+    amounts are credited, so the e-invoice states them positive (BR-27: an item
+    price is never negative); the negative ones are turned around.
+    """
+    if invoice.type == invoice.TYPE.CREDIT_NOTE and (invoice.total or ZERO) < 0:
+        return -1
+
+    return 1
+
+
 def line_inputs_for_invoice(invoice):
     """Line inputs of an ``invoicing.Invoice``, with each item's VAT category resolved."""
     supplier_has_vat_id = bool(invoice.supplier_vat_id)
+    sign = amount_sign(invoice)
 
     return [
         LineInput(
             quantity=item.quantity,
-            unit_price=item.unit_price,
+            unit_price=sign * item.unit_price,
             discount_percent=item.discount or ZERO,
             tax_rate=item.tax_rate,
             vat_category=resolve_category(
@@ -160,23 +176,29 @@ def line_inputs_for_invoice(invoice):
     ]
 
 
+def prepaid_amount_for_invoice(invoice):
+    return amount_sign(invoice) * (invoice.already_paid or ZERO)
+
+
 def compute_for_invoice(invoice):
-    return compute(line_inputs_for_invoice(invoice), prepaid_amount=invoice.already_paid)
+    return compute(line_inputs_for_invoice(invoice), prepaid_amount=prepaid_amount_for_invoice(invoice))
 
 
 def reconcile(totals, invoice):
     """
     Raises ``ReconciliationError`` unless the computed totals equal the
-    invoice's stored ``total`` and ``vat`` to the cent. A stored ``vat`` of
-    None (not a VAT payer) has to correspond to a computed VAT of zero.
+    invoice's stored ``total`` and ``vat`` to the cent (turned around for a
+    credit note kept in negative amounts, see ``amount_sign()``). A stored
+    ``vat`` of None (not a VAT payer) has to correspond to a computed VAT of zero.
     """
     differences = []
+    sign = amount_sign(invoice)
 
-    stored_total = round_amount(invoice.total)
+    stored_total = round_amount(sign * invoice.total)
     if stored_total != totals.tax_inclusive_amount:
         differences.append(('total', stored_total, totals.tax_inclusive_amount))
 
-    stored_vat = ZERO if invoice.vat is None else round_amount(invoice.vat)
+    stored_vat = ZERO if invoice.vat is None else round_amount(sign * invoice.vat)
     if stored_vat != totals.tax_amount:
         differences.append(('vat', stored_vat, totals.tax_amount))
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Index on `Invoice.origin` and `created` (newest first, migration `0038`, built concurrently): a list of the newest issued or received invoices reads 10 rows instead of the whole table, and counting the invoices of one origin becomes an index-only scan.
+
 ## 14.1.0
 
 - Indexes on `Invoice.number` (migration `0037`, built concurrently): a plain one and one with `varchar_pattern_ops` for prefix lookups (`number__startswith`). Looking an invoice up by its number used to read the whole table.

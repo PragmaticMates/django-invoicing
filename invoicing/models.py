@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.validators import EMPTY_VALUES, MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import JSONField, Max, Sum
+from django.db.models import F, JSONField, Max, Sum
 from django.urls import reverse
 from django.utils.timezone import now
 from django.utils.functional import cached_property
@@ -244,6 +244,8 @@ class Invoice(models.Model):
             # 0012_rename_number_to_sequence is the name of the index on sequence
             models.Index(fields=['number'], name='invoicing_number_idx'),
             models.Index(fields=['number'], name='invoicing_number_like_idx', opclasses=['varchar_pattern_ops']),
+            # the newest issued or received invoices first, as in ORDER BY created DESC NULLS LAST
+            models.Index('origin', F('created').desc(nulls_last=True), name='invoicing_origin_created_idx'),
         ]
 
     def __str__(self):

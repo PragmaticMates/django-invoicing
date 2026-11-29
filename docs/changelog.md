@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 14.1.0
 
 - Indexes on `Invoice.number` (migration `0037`, built concurrently): a plain one and one with `varchar_pattern_ops` for prefix lookups (`number__startswith`). Looking an invoice up by its number used to read the whole table.
 

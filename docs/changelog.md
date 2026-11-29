@@ -1,5 +1,9 @@
 # Changelog
 
+## 14.0.2
+
+- E-invoicing: a credit note kept in negative amounts (the amount to be refunded) is exported with positive amounts, as a UBL CreditNote states them. Before, its negative item prices failed Peppol rule BR-27 and it could be neither exported nor sent.
+
 ## 14.0.1
 
 - The MRP v2 XSDs (`exporters/mrp/v2/xsd`) are in the package again; `MANIFEST.in` named a path that no longer existed, so the MRP v2 export skipped its XML validation.

@@ -4,7 +4,9 @@ library can turn into a correct e-invoice, and would that e-invoice say the
 same as the invoice (and its PDF) already does?
 """
 from invoicing.einvoicing import conf
-from invoicing.einvoicing.calculations import ReconciliationError, compute, line_inputs_for_invoice, reconcile
+from invoicing.einvoicing.calculations import (
+    ReconciliationError, compute, line_inputs_for_invoice, prepaid_amount_for_invoice, reconcile,
+)
 from invoicing.einvoicing.identifiers import IdentifierError, ParticipantId
 from invoicing.einvoicing.vat import DEFAULT_EXEMPTION_REASON_CODES, VatCategory, VatCategoryError
 from invoicing.einvoicing.validation.report import ValidationReport
@@ -61,7 +63,7 @@ def preflight(invoice):
         _add(report, 'ITEMS', 'The invoice has no items')
         return report
 
-    totals = compute(line_inputs, prepaid_amount=invoice.already_paid)
+    totals = compute(line_inputs, prepaid_amount=prepaid_amount_for_invoice(invoice))
 
     if VatCategory.NOT_SUBJECT in totals.categories and len(totals.categories) > 1:
         # BR-O-11..14: an invoice not subject to VAT has no other VAT category

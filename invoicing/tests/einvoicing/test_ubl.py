@@ -100,6 +100,22 @@ def test_credit_note(einvoice_factory):
     assert document.findtext('cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID', namespaces=NS) == '2026-001'
 
 
+def test_credit_note_in_negative_amounts(einvoice_factory):
+    """Kept as the amount to be refunded, it gives the same e-invoice as one kept in positive amounts."""
+    original = einvoice_factory([dict(title='Služba', unit_price=D('100.00'))])
+    credit_note = einvoice_factory(
+        [dict(title='Dobropis za službu', unit_price=D('-20.00'))],
+        type=Invoice.TYPE.CREDIT_NOTE, number='2026-D001', date_issue=date(2026, 10, 5), date_tax_point=date(2026, 10, 5),
+    )
+    credit_note.related_invoices.add(original)
+    assert credit_note.total == D('-24.60')
+
+    xml = PeppolBIS3Builder(credit_note).build()
+
+    assert_valid(xml)
+    assert_golden('credit-note', xml)
+
+
 def test_credit_note_with_free_text_reference(einvoice_factory):
     credit_note = einvoice_factory(
         [dict(unit_price=D('20.00'))], type=Invoice.TYPE.CREDIT_NOTE, related_document='2025-117',

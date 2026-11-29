@@ -239,6 +239,12 @@ class Invoice(models.Model):
         verbose_name_plural = _(u'invoices')
         ordering = ('date_issue', 'sequence')
         default_permissions = ('list', 'view', 'add', 'change', 'delete')
+        indexes = [
+            # named explicitly: db_index=True would generate invoicing_invoices_number_37651db0, which since
+            # 0012_rename_number_to_sequence is the name of the index on sequence
+            models.Index(fields=['number'], name='invoicing_number_idx'),
+            models.Index(fields=['number'], name='invoicing_number_like_idx', opclasses=['varchar_pattern_ops']),
+        ]
 
     def __str__(self):
         return self.number

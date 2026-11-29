@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Indexes on `Invoice.number` (migration `0037`, built concurrently): a plain one and one with `varchar_pattern_ops` for prefix lookups (`number__startswith`). Looking an invoice up by its number used to read the whole table.
+
 ## 14.0.2
 
 - E-invoicing: a credit note kept in negative amounts (the amount to be refunded) is exported with positive amounts, as a UBL CreditNote states them. Before, its negative item prices failed Peppol rule BR-27 and it could be neither exported nor sent.

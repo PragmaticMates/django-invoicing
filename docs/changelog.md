@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 14.2.0
 
 - Index on `Invoice.origin` and `created` (newest first, migration `0038`, built concurrently): a list of the newest issued or received invoices reads 10 rows instead of the whole table, and counting the invoices of one origin becomes an index-only scan.
 

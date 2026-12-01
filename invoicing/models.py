@@ -60,6 +60,13 @@ class Invoice(models.Model):
         ('CREDIT_NOTE', _(u'Credit note'))
     )
 
+    # (original type, copy type) of the copies create_copy() relates to their original
+    RELATED_COPY_TYPES = {
+        (TYPE.ADVANCE, TYPE.INVOICE),
+        (TYPE.PROFORMA, TYPE.INVOICE),
+        (TYPE.INVOICE, TYPE.CREDIT_NOTE),
+    }
+
     STATUS = Choices(
         ('NEW', _(u'new')),
         ('SENT', _(u'sent')),
@@ -566,6 +573,12 @@ class Invoice(models.Model):
         # save new instance with new sequence and number
         new_instance.save()
 
+        # A copy is a new invoice, not related to the original, except a document
+        # referring to it: an invoice settling an advance or proforma invoice, or a
+        # credit note of an invoice.
+        if (self.type, new_instance.type) in self.RELATED_COPY_TYPES:
+            new_instance.related_invoices.set([self])
+
         # duplicate items
         for item in self.item_set.all():
             item_kwargs = model_to_dict(item, exclude=['id', 'invoice'])
@@ -598,8 +611,7 @@ class Invoice(models.Model):
             # total = items - credit: the negated items need the negated credit
             'credit': -self.credit,
         }
-        credit_note = self.create_copy(**{**defaults, **kwargs})
-        credit_note.related_invoices.set([self])
+        credit_note = self.create_copy(**{**defaults, **kwargs})  # related by create_copy()
 
         for item in credit_note.item_set.all():
             item.unit_price = -item.unit_price

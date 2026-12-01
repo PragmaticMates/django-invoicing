@@ -54,7 +54,7 @@
 | `credit` | Amount to subtract from the subtotal (e.g. advance payment credit) |
 | `already_paid` | Amount already received; use `invoice.to_pay` for the remaining balance |
 | `attachments` | JSONField for arbitrary attachment metadata |
-| `related_invoices` | ManyToMany self-reference (symmetrical): a credit note and the invoice it corrects (set by `create_credit_note()`), an advance invoice and the invoice settling it (set by `create_copy()`) |
+| `related_invoices` | ManyToMany self-reference (symmetrical): a credit note and the invoice it corrects (set by `create_credit_note()`), an advance or proforma invoice and the invoice settling it (set by `create_copy()`) |
 | `supplier_endpoint_scheme` / `supplier_endpoint_id` | Seller's Peppol electronic address (EN 16931 BT-34), e.g. `0245` + DIČ; blank by default |
 | `customer_endpoint_scheme` / `customer_endpoint_id` | Buyer's Peppol electronic address (BT-49); blank by default |
 | `buyer_reference` | Reference assigned by the buyer (BT-10); blank by default |
@@ -90,7 +90,7 @@ Subsequent saves do not reassign sequence or number.
 
 #### `Invoice.create_copy(**kwargs)`
 
-Creates a full copy of the invoice including all items. The new invoice gets a fresh sequence and number. It is not related to the original (`related_invoices` stays empty): a copy is a new invoice, not a document that refers to it. The exception is an invoice made from an advance invoice (`advance.create_copy(type=Invoice.TYPE.INVOICE)`): it settles the advance, so the two are related.
+Creates a full copy of the invoice including all items. The new invoice gets a fresh sequence and number. It is not related to the original (`related_invoices` stays empty): a copy is a new invoice, not a document that refers to it. The exception is an invoice made from an advance or proforma invoice (`advance.create_copy(type=Invoice.TYPE.INVOICE)`): it settles it, so the two are related.
 
 ```python
 copy = invoice.create_copy(date_issue=today, date_tax_point=today, date_due=today)
@@ -116,7 +116,7 @@ credit_note = invoice.create_credit_note(
 )
 ```
 
-Up to 14.2.0, `create_copy()` related every copy to its original. The `remove_copy_relations` management command removes those relations, keeping those of credit notes and of advance invoices and their invoices. It only lists them, until run with `--apply`:
+Up to 14.2.0, `create_copy()` related every copy to its original. The `remove_copy_relations` management command removes those relations, keeping those of credit notes and of advance or proforma invoices and the invoices settling them. It only lists them, until run with `--apply`:
 
 ```bash
 python manage.py remove_copy_relations

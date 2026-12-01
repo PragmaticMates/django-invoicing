@@ -18,6 +18,8 @@ def test_remove_copy_relations(invoice_factory):
     credit_note.related_invoices.set([credited])
     next_advance.related_invoices.set([advance])
     settlement.related_invoices.set([advance])
+    proforma, proforma_settlement = invoice_factory(type=Invoice.TYPE.PROFORMA), invoice_factory()
+    proforma_settlement.related_invoices.set([proforma])
 
     call_command('remove_copy_relations')  # only lists
     assert original.related_invoices.exists()
@@ -28,3 +30,4 @@ def test_remove_copy_relations(invoice_factory):
     assert not copy.related_invoices.exists()
     assert list(credit_note.related_invoices.all()) == [credited]
     assert list(advance.related_invoices.all()) == [settlement]
+    assert list(proforma.related_invoices.all()) == [proforma_settlement]

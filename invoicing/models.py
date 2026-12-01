@@ -567,8 +567,8 @@ class Invoice(models.Model):
         new_instance.save()
 
         # A copy is a new invoice, not related to the original, except an invoice
-        # made from an advance invoice: it settles the advance.
-        if self.type == self.TYPE.ADVANCE and new_instance.type == self.TYPE.INVOICE:
+        # made from an advance or proforma invoice: it settles it.
+        if self.type in [self.TYPE.ADVANCE, self.TYPE.PROFORMA] and new_instance.type == self.TYPE.INVOICE:
             new_instance.related_invoices.set([self])
 
         # duplicate items

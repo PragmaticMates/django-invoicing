@@ -315,9 +315,10 @@ class TestInvoice:
         assert not copy.related_invoices.exists()
         assert not sample_invoice.related_invoices.exists()
 
-    def test_invoice_create_copy_of_advance(self, invoice_factory, item_factory):
-        """An invoice made from an advance invoice settles it: they are related."""
-        advance = invoice_factory(type=Invoice.TYPE.ADVANCE)
+    @pytest.mark.parametrize('type', [Invoice.TYPE.ADVANCE, Invoice.TYPE.PROFORMA])
+    def test_invoice_create_copy_of_advance(self, invoice_factory, item_factory, type):
+        """An invoice made from an advance or proforma invoice settles it: they are related."""
+        advance = invoice_factory(type=type)
         item_factory(invoice=advance)
 
         next_advance = advance.create_copy()

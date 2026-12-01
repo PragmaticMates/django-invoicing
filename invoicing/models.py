@@ -566,9 +566,6 @@ class Invoice(models.Model):
         # save new instance with new sequence and number
         new_instance.save()
 
-        # set current invoice as related invoice
-        new_instance.related_invoices.set([self])
-
         # duplicate items
         for item in self.item_set.all():
             item_kwargs = model_to_dict(item, exclude=['id', 'invoice'])
@@ -602,6 +599,7 @@ class Invoice(models.Model):
             'credit': -self.credit,
         }
         credit_note = self.create_copy(**{**defaults, **kwargs})
+        credit_note.related_invoices.set([self])
 
         for item in credit_note.item_set.all():
             item.unit_price = -item.unit_price

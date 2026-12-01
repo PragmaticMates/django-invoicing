@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `Invoice.create_credit_note(**kwargs)`: credits the whole invoice in one transaction. The credit note copies its items with negative prices (and the negated `credit`), refers to it through `related_invoices` and `related_document`, starts `NEW` and unsent, and the invoice becomes `CREDITED`. Sent as an e-invoice, it is a UBL CreditNote with a `BillingReference` to the invoice.
+- `Invoice.create_copy()` no longer adds the original to the copy's `related_invoices`. A copy (e.g. next month's invoice) is a new invoice, not one that refers to the original, and as the relation is symmetrical every invoice used to list all its copies and its original. Links made by earlier versions stay.
 
 ## 14.2.0
 

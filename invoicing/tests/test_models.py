@@ -311,7 +311,9 @@ class TestInvoice:
         assert copy.number != sample_invoice.number
         assert copy.sequence != sample_invoice.sequence
         assert copy.item_set.count() == sample_invoice.item_set.count()
-        assert sample_invoice in copy.related_invoices.all()
+        # a copy is a new invoice, not a document related to the original
+        assert not copy.related_invoices.exists()
+        assert not sample_invoice.related_invoices.exists()
 
     def test_invoice_create_credit_note(self, sample_invoice):
         """A credit note of the whole invoice: negative prices, referring to it; the invoice is credited."""

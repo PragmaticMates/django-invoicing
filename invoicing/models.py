@@ -578,6 +578,41 @@ class Invoice(models.Model):
         # return copied invoice
         return new_instance
 
+    @transaction.atomic
+    def create_credit_note(self, **kwargs):
+        """
+        Credits the whole invoice: a credit note copying its items with negative prices
+        (the amount to be refunded), referring to it (``related_invoices`` and
+        ``related_document``), while the invoice itself becomes ``CREDITED``.
+
+        ``kwargs`` go to ``create_copy()``: the credit note's dates, ``sequence`` and
+        ``number`` (generated as for any invoice if not given), ``note``, etc.
+        """
+        if self.type != self.TYPE.INVOICE:
+            raise ValueError(f'Only an invoice can be credited, not {self.get_type_display()} {self.number}.')
+
+        defaults = {
+            'type': self.TYPE.CREDIT_NOTE,
+            'status': self.STATUS.NEW,
+            'related_document': self.number,
+            'date_sent': None,
+            'date_paid': None,
+            'already_paid': Decimal(0),
+            # total = items - credit: the negated items need the negated credit
+            'credit': -self.credit,
+        }
+        credit_note = self.create_copy(**{**defaults, **kwargs})
+
+        for item in credit_note.item_set.all():
+            item.unit_price = -item.unit_price
+            item.save()
+
+        self.status = self.STATUS.CREDITED
+        self.save()
+
+        credit_note.refresh_from_db()
+        return credit_note
+
 
 class Item(models.Model):
     WEIGHT = [(i, i) for i in range(0, 20)]

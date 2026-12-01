@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `Invoice.create_credit_note(**kwargs)`: credits the whole invoice in one transaction. The credit note copies its items with negative prices (and the negated `credit`), refers to it through `related_invoices` and `related_document`, starts `NEW` and unsent, and the invoice becomes `CREDITED`. Sent as an e-invoice, it is a UBL CreditNote with a `BillingReference` to the invoice.
+
 ## 14.2.0
 
 - Index on `Invoice.origin` and `created` (newest first, migration `0038`, built concurrently): a list of the newest issued or received invoices reads 10 rows instead of the whole table, and counting the invoices of one origin becomes an index-only scan.

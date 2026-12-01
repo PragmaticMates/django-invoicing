@@ -566,6 +566,11 @@ class Invoice(models.Model):
         # save new instance with new sequence and number
         new_instance.save()
 
+        # A copy is a new invoice, not related to the original, except an invoice
+        # made from an advance invoice: it settles the advance.
+        if self.type == self.TYPE.ADVANCE and new_instance.type == self.TYPE.INVOICE:
+            new_instance.related_invoices.set([self])
+
         # duplicate items
         for item in self.item_set.all():
             item_kwargs = model_to_dict(item, exclude=['id', 'invoice'])

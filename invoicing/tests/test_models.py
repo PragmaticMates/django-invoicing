@@ -315,6 +315,17 @@ class TestInvoice:
         assert not copy.related_invoices.exists()
         assert not sample_invoice.related_invoices.exists()
 
+    def test_invoice_create_copy_of_advance(self, invoice_factory, item_factory):
+        """An invoice made from an advance invoice settles it: they are related."""
+        advance = invoice_factory(type=Invoice.TYPE.ADVANCE)
+        item_factory(invoice=advance)
+
+        next_advance = advance.create_copy()
+        settlement = advance.create_copy(type=Invoice.TYPE.INVOICE)
+
+        assert not next_advance.related_invoices.exists()
+        assert list(advance.related_invoices.all()) == [settlement]
+
     def test_invoice_create_credit_note(self, sample_invoice):
         """A credit note of the whole invoice: negative prices, referring to it; the invoice is credited."""
         sample_invoice.refresh_from_db()

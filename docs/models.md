@@ -54,7 +54,7 @@
 | `credit` | Amount to subtract from the subtotal (e.g. advance payment credit) |
 | `already_paid` | Amount already received; use `invoice.to_pay` for the remaining balance |
 | `attachments` | JSONField for arbitrary attachment metadata |
-| `related_invoices` | ManyToMany self-reference; populated automatically by `create_copy()` |
+| `related_invoices` | ManyToMany self-reference (symmetrical): e.g. a credit note and the invoice it corrects; set by `create_credit_note()` |
 | `supplier_endpoint_scheme` / `supplier_endpoint_id` | Seller's Peppol electronic address (EN 16931 BT-34), e.g. `0245` + DIČ; blank by default |
 | `customer_endpoint_scheme` / `customer_endpoint_id` | Buyer's Peppol electronic address (BT-49); blank by default |
 | `buyer_reference` | Reference assigned by the buyer (BT-10); blank by default |
@@ -90,18 +90,31 @@ Subsequent saves do not reassign sequence or number.
 
 #### `Invoice.create_copy(**kwargs)`
 
-Creates a full copy of the invoice including all items. The new invoice gets a fresh sequence and number. The original invoice is added to `new_invoice.related_invoices`.
+Creates a full copy of the invoice including all items. The new invoice gets a fresh sequence and number. It is not related to the original (`related_invoices` stays empty): a copy is a new invoice, not a document that refers to it.
 
 ```python
-credit_note = invoice.create_copy(
-    type=Invoice.TYPE.CREDIT_NOTE,
-    date_issue=today,
-    date_tax_point=today,
-    date_due=today,
-)
+copy = invoice.create_copy(date_issue=today, date_tax_point=today, date_due=today)
 ```
 
 Any `kwargs` are applied to the new instance before saving, allowing you to override any field.
+
+#### `Invoice.create_credit_note(**kwargs)`
+
+Credits the whole invoice, in one transaction:
+
+- the credit note is a `create_copy()` of the invoice with `type=CREDIT_NOTE`, `status=NEW`, no `date_sent`, `date_paid` or `already_paid`;
+- its items have negative prices (the amount to be refunded), and `credit` is negated too, so its `total` is minus the invoice's;
+- it refers to the invoice through `related_invoices` and `related_document` (a UBL CreditNote states it as `BillingReference`);
+- the invoice becomes `CREDITED`.
+
+`kwargs` go to `create_copy()`: the credit note's dates, `note` (e.g. the reason), and `sequence` / `number`, generated as for any invoice when not given. Only an `INVOICE` can be credited; anything else raises `ValueError`.
+
+```python
+credit_note = invoice.create_credit_note(
+    date_issue=today, date_tax_point=today, date_due=today,
+    note='Wrong tax point date',
+)
+```
 
 #### `Invoice.set_supplier_data(supplier_dict)` / `set_customer_data()` / `set_shipping_data()`
 

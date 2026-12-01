@@ -114,7 +114,7 @@ class TestInvoiceWorkflows:
         assert copy.number != original.number
         assert copy.sequence != original.sequence
         assert copy.item_set.count() == original.item_set.count()
-        assert original in copy.related_invoices.all()
+        assert not copy.related_invoices.exists()  # a copy is not related to its original
         
         # Verify items are copied
         assert copy.item_set.first().title == original.item_set.first().title

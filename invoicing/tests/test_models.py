@@ -311,7 +311,41 @@ class TestInvoice:
         assert copy.number != sample_invoice.number
         assert copy.sequence != sample_invoice.sequence
         assert copy.item_set.count() == sample_invoice.item_set.count()
-        assert sample_invoice in copy.related_invoices.all()
+        # a copy is a new invoice, not a document related to the original
+        assert not copy.related_invoices.exists()
+        assert not sample_invoice.related_invoices.exists()
+
+    def test_invoice_create_credit_note(self, sample_invoice):
+        """A credit note of the whole invoice: negative prices, referring to it; the invoice is credited."""
+        sample_invoice.refresh_from_db()
+        credit_note = sample_invoice.create_credit_note(note='Wrong tax point date')
+
+        assert credit_note.type == Invoice.TYPE.CREDIT_NOTE
+        assert credit_note.status == Invoice.STATUS.NEW
+        assert credit_note.number != sample_invoice.number
+        assert credit_note.note == 'Wrong tax point date'
+        assert credit_note.total == -sample_invoice.total
+        assert sorted(credit_note.item_set.values_list('unit_price', flat=True)) == [Decimal('-100.00'), Decimal('-50.00')]
+        assert credit_note.related_document == sample_invoice.number
+        assert list(credit_note.related_invoices.all()) == [sample_invoice]
+
+        sample_invoice.refresh_from_db()
+        assert sample_invoice.status == Invoice.STATUS.CREDITED
+
+    def test_invoice_create_credit_note_negates_credit(self, sample_invoice):
+        sample_invoice.credit = Decimal('50.00')
+        sample_invoice.save()
+        sample_invoice.refresh_from_db()
+
+        credit_note = sample_invoice.create_credit_note()
+
+        assert sample_invoice.total == Decimal('190.00')
+        assert credit_note.credit == Decimal('-50.00')
+        assert credit_note.total == Decimal('-190.00')
+
+    def test_only_invoice_can_be_credited(self, sample_credit_note):
+        with pytest.raises(ValueError):
+            sample_credit_note.create_credit_note()
 
     def test_invoice_with_empty_items(self, invoice_factory):
         """Test invoice with no items."""

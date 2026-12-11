@@ -233,7 +233,8 @@ class Invoice(models.Model):
         help_text=_(u'VATEX code, e.g. VATEX-EU-AE'))
 
     # Other
-    export_items = GenericRelation('outputs.ExportItem', related_query_name='invoice')
+    if invoicing_settings.OUTPUTS_INSTALLED:  # exports (django-outputs) are optional
+        export_items = GenericRelation('outputs.ExportItem', related_query_name='invoice')
     attachments = JSONField(_(u'attachments'),
         blank=True, null=True, default=None)
     created = models.DateTimeField(_(u'created'), auto_now_add=True)

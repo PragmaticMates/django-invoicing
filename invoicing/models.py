@@ -479,6 +479,15 @@ class Invoice(models.Model):
         return len(units) > 1 or units[0] != Item.UNIT_EMPTY
 
     @cached_property
+    def has_quantities(self):
+        """Whether the items table needs the quantity, unit and line price (before VAT) columns: not
+        when every item is one piece without a unit or discount, as the line price then equals the
+        unit price. The unit price stays: an invoice must show it (Directive 2006/112/EC, art. 226)."""
+        if not self.item_set.exists():
+            return False
+        return self.has_unit or self.has_discount or self.item_set.exclude(quantity=1).exists()
+
+    @cached_property
     def max_quantity(self):
         quantity = self.item_set.aggregate(Max('quantity'))
         return quantity.get('quantity__max', 1) if quantity else 0

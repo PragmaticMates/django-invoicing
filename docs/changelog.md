@@ -1,7 +1,8 @@
 # Changelog
 
-## 15.0.1
+## 15.1.0
 
+- The HTML invoice (and the PDF made from it) leaves out the quantity, unit and price (before VAT) columns when every item is one piece without a unit or discount: the line price would only repeat the unit price. The unit price stays, as an invoice must show it (Directive 2006/112/EC, art. 226). `Invoice.has_quantities` tells whether the columns are needed.
 - Works without the `exporters` extra, as the installation guide says: without `outputs` in `INSTALLED_APPS` the `Invoice.export_items` relation, the default PDF/XLSX managers and the admin filter *not yet exported with exporter* are left out. Before, the system check refused to start (`fields.E307`), and `invoicing.utils` failed to import without `requests-futures`.
 - Migrations 0037 and 0038 run on every database: the indexes are built concurrently on PostgreSQL and as plain indexes elsewhere (without NULLS LAST, which only PostgreSQL accepts in an index). Before, they failed on SQLite.
 - The VAT summary (and so `Invoice.vat` and `total`) is right on SQLite: `tax_rate/100` and `(100-discount)/100` were integer divisions there, so VAT came out as 0.

@@ -14,6 +14,7 @@ except ImportError:
 
 class Config(AppConfig):
     name = 'invoicing'
+    default_auto_field = 'django.db.models.AutoField'  # as in 0001: no drift in BigAutoField projects
     verbose_name = _('Invoicing')
 
     def ready(self):

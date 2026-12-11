@@ -454,7 +454,7 @@ class Invoice(models.Model):
 
         from django.db import connection
         cursor = connection.cursor()
-        cursor.execute('select tax_rate as rate, SUM(quantity*unit_price*(100-discount)/100) as base, ROUND(CAST(SUM(quantity*unit_price*((100-discount)/100)*(tax_rate/100)) AS numeric), 2) as vat from invoicing_items where invoice_id = %s group by tax_rate;', [self.pk])
+        cursor.execute('select tax_rate as rate, SUM(quantity*unit_price*(100-discount)/100.0) as base, ROUND(CAST(SUM(quantity*unit_price*((100-discount)/100.0)*(tax_rate/100.0)) AS numeric), 2) as vat from invoicing_items where invoice_id = %s group by tax_rate;', [self.pk])
 
         desc = cursor.description
         return [

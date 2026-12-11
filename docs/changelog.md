@@ -3,6 +3,7 @@
 ## 15.0.1
 
 - Works without the `exporters` extra, as the installation guide says: without `outputs` in `INSTALLED_APPS` the `Invoice.export_items` relation, the default PDF/XLSX managers and the admin filter *not yet exported with exporter* are left out. Before, the system check refused to start (`fields.E307`), and `invoicing.utils` failed to import without `requests-futures`.
+- Migrations 0037 and 0038 run on every database: the indexes are built concurrently on PostgreSQL and as plain indexes elsewhere (without NULLS LAST, which only PostgreSQL accepts in an index). Before, they failed on SQLite.
 - The `exporters` extra also installs `requests-futures` (printing invoices through an HTML-to-PDF API) and `django-gm2m` (imported by django-outputs' migrations without being declared there).
 
 ## 15.0.0

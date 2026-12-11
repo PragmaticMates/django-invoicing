@@ -28,4 +28,5 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
 ]
 INVOICING_SUPPLIER = {'name': 'Test', 'country_code': 'SK'}
+ROOT_URLCONF = 'invoicing.tests.einvoicing.admin_urls'
 LANGUAGES = [('en', 'English'), ('sk', 'Slovak')]  # Invoice.language holds 2 characters

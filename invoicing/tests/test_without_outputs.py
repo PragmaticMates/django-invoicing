@@ -52,13 +52,22 @@ Item.objects.create(invoice=invoice, title='x', unit_price=Decimal('4.88'), tax_
 Item.objects.create(invoice=invoice, title='y', unit_price=Decimal('10.00'), tax_rate=Decimal('23'), discount=Decimal('10'))
 invoice.refresh_from_db()
 assert (invoice.vat, invoice.total) == (Decimal('3.19'), Decimal('17.07')), (invoice.vat, invoice.total)  # no integer division
+from django.contrib.auth import get_user_model
+from django.test import Client
+from django.test.utils import setup_test_environment
+setup_test_environment()
+client = Client()
+client.force_login(get_user_model().objects.create_superuser('admin', 'admin@example.com', 'x'))
+for url in ('/admin/invoicing/invoice/', f'/admin/invoicing/invoice/{invoice.pk}/change/'):
+    response = client.get(url)
+    assert response.status_code == 200, (url, response.status_code)
 print('ok')
 """
 
 
 def test_migrations_run_on_sqlite():
-    """The concurrent index migrations (PostgreSQL) build plain indexes on other databases, and the
-    VAT summary computes VAT there too."""
+    """The concurrent index migrations (PostgreSQL) build plain indexes on other databases, the VAT
+    summary computes VAT there too, and the admin lists and shows invoices without django-outputs."""
     root = Path(__file__).resolve().parents[2]
     result = subprocess.run(
         [sys.executable, '-c', MIGRATE],

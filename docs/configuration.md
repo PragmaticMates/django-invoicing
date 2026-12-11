@@ -156,7 +156,7 @@ INVOICING_MANAGERS = {
 }
 ```
 
-By default only `PdfManager` and `XlsxManager` are enabled. Add any combination of the available managers. See [Exporters](exporters/index.md) for per-manager configuration options.
+By default only `PdfManager` and `XlsxManager` are enabled, and only with `outputs` in `INSTALLED_APPS`: exporters need `django-outputs`, and without it no manager is enabled. Add any combination of the available managers. See [Exporters](exporters/index.md) for per-manager configuration options.
 
 ### Overriding exporter classes
 

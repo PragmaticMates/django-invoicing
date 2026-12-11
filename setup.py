@@ -17,7 +17,8 @@ setup(
     include_package_data=True,
     install_requires=(
         'django>=4.2', 'django-countries', 'django-model-utils', 'django-money',
-        'django-localflavor', 'django-internationalflavor', 'lxml'
+        'django-localflavor', 'django-internationalflavor', 'lxml',
+        'python-dateutil',  # invoicing/apps.py
     ),
     extras_require={
         # optional umbrella for all exporters; exports run as outputs.jobs.execute_export via

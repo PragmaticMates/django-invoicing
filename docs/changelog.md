@@ -9,7 +9,7 @@
 - `default_auto_field` is `AutoField`, as in the migrations: projects with `DEFAULT_AUTO_FIELD = BigAutoField` no longer get a migration for the invoicing app from `makemigrations`.
 - `python-dateutil` is a declared dependency: `invoicing/apps.py` imports it.
 - CI installs each matrix entry's Django (it always installed the newest one) and also tests Python 3.13, Django 5.2 and 6.0.
-- The `exporters` extra also installs `requests-futures` (printing invoices through an HTML-to-PDF API) and `django-gm2m` (imported by django-outputs' migrations without being declared there).
+- The `exporters` extra also installs `requests-futures` (printing invoices through an HTML-to-PDF API) and requires `django-outputs>=4.2.3`, whose migrations no longer need `django-gm2m`.
 
 ## 15.0.0
 

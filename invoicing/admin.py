@@ -126,7 +126,8 @@ class InvoiceAdmin(admin.ModelAdmin):
     list_editable = ['status']
     list_filter = [
         'origin', 'type', 'status', 'payment_method', 'delivery_method',
-        OverdueFilter, NotExportedWithExporterListFilter, 'language', 'currency',
+        OverdueFilter, *([NotExportedWithExporterListFilter] if invoicing_settings.OUTPUTS_INSTALLED else []),
+        'language', 'currency',
     ]
     search_fields = ['number', 'subtitle', 'note', 'supplier_name', 'customer_name', 'shipping_name']
     inlines = (ItemInline, )

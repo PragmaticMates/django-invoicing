@@ -5,7 +5,7 @@ import pytest
 from decimal import Decimal
 from datetime import date, timedelta
 
-from invoicing.models import Invoice
+from invoicing.models import Invoice, Item
 
 
 @pytest.mark.django_db
@@ -281,6 +281,31 @@ class TestInvoice:
         # all_items_with_single_quantity checks if count == sum_quantity
         # For two items with quantity 1.0 each this should be True.
         assert invoice.all_items_with_single_quantity is True
+
+    def test_invoice_has_quantities(self, invoice_factory, item_factory):
+        """Quantity, unit and line price are needed unless every item is one piece without unit or discount."""
+        invoice = invoice_factory()
+        assert invoice.has_quantities is False  # no items
+        item_factory(invoice=invoice, quantity=Decimal('1'), unit=Item.UNIT_EMPTY)
+        assert Invoice.objects.get(pk=invoice.pk).has_quantities is False
+        item_factory(invoice=invoice, quantity=Decimal('1'), unit=Item.UNIT_EMPTY, discount=Decimal('10'))
+        assert Invoice.objects.get(pk=invoice.pk).has_quantities is True  # discounted: the line price differs
+        for kwargs in ({'quantity': Decimal('2'), 'unit': Item.UNIT_EMPTY}, {'quantity': Decimal('1')}):
+            other = invoice_factory()
+            item_factory(invoice=other, **kwargs)  # several pieces, or one piece with a unit
+            assert other.has_quantities is True
+
+    def test_items_table_without_quantities(self, invoice_factory, item_factory):
+        """The HTML invoice leaves out quantity, unit and line price when they say nothing; never the unit price."""
+        from invoicing.templatetags.invoicing import as_html
+
+        single = invoice_factory()
+        item_factory(invoice=single, quantity=Decimal('1'), unit=Item.UNIT_EMPTY)
+        several = invoice_factory()
+        item_factory(invoice=several, quantity=Decimal('3'), unit=Item.UNIT_EMPTY)
+        single_html, several_html = as_html(single), as_html(several)
+        assert 'Quantity' not in single_html and '>Price<' not in single_html and 'Unit price' in single_html
+        assert 'Quantity' in several_html and '>Price<' in several_html and 'Unit price' in several_html
 
     def test_invoice_calculate_vat(self, sample_invoice):
         """Test VAT calculation."""

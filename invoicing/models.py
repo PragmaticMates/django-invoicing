@@ -233,7 +233,8 @@ class Invoice(models.Model):
         help_text=_(u'VATEX code, e.g. VATEX-EU-AE'))
 
     # Other
-    export_items = GenericRelation('outputs.ExportItem', related_query_name='invoice')
+    if invoicing_settings.OUTPUTS_INSTALLED:  # exports (django-outputs) are optional
+        export_items = GenericRelation('outputs.ExportItem', related_query_name='invoice')
     attachments = JSONField(_(u'attachments'),
         blank=True, null=True, default=None)
     created = models.DateTimeField(_(u'created'), auto_now_add=True)
@@ -453,7 +454,7 @@ class Invoice(models.Model):
 
         from django.db import connection
         cursor = connection.cursor()
-        cursor.execute('select tax_rate as rate, SUM(quantity*unit_price*(100-discount)/100) as base, ROUND(CAST(SUM(quantity*unit_price*((100-discount)/100)*(tax_rate/100)) AS numeric), 2) as vat from invoicing_items where invoice_id = %s group by tax_rate;', [self.pk])
+        cursor.execute('select tax_rate as rate, SUM(quantity*unit_price*(100-discount)/100.0) as base, ROUND(CAST(SUM(quantity*unit_price*((100-discount)/100.0)*(tax_rate/100.0)) AS numeric), 2) as vat from invoicing_items where invoice_id = %s group by tax_rate;', [self.pk])
 
         desc = cursor.description
         return [
@@ -476,6 +477,15 @@ class Invoice(models.Model):
 
         units = list(set(self.item_set.values_list('unit', flat=True)))
         return len(units) > 1 or units[0] != Item.UNIT_EMPTY
+
+    @cached_property
+    def has_quantities(self):
+        """Whether the items table needs the quantity, unit and line price (before VAT) columns: not
+        when every item is one piece without a unit or discount, as the line price then equals the
+        unit price. The unit price stays: an invoice must show it (Directive 2006/112/EC, art. 226)."""
+        if not self.item_set.exists():
+            return False
+        return self.has_unit or self.has_discount or self.item_set.exclude(quantity=1).exists()
 
     @cached_property
     def max_quantity(self):

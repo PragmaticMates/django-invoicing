@@ -1,9 +1,9 @@
-from django.contrib.postgres.operations import AddIndexConcurrently
+from invoicing.operations import AddIndexConcurrentlyOnPostgres
 from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    """Built concurrently so that a large invoices table stays writable meanwhile."""
+    """Built concurrently on PostgreSQL so that a large invoices table stays writable meanwhile."""
 
     atomic = False
 
@@ -12,11 +12,11 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        AddIndexConcurrently(
+        AddIndexConcurrentlyOnPostgres(
             model_name='invoice',
             index=models.Index(fields=['number'], name='invoicing_number_idx'),
         ),
-        AddIndexConcurrently(
+        AddIndexConcurrentlyOnPostgres(
             model_name='invoice',
             index=models.Index(fields=['number'], name='invoicing_number_like_idx', opclasses=['varchar_pattern_ops']),
         ),

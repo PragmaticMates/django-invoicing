@@ -46,7 +46,9 @@ INVOICING_MANAGERS = {
 
 ## API export internals
 
-The API export path uses `outputs.models.Export` with `output_type=OUTPUT_TYPE_STREAM` and delegates to a Celery task (`invoicing.exporters.mrp.v2.tasks.send_invoices_to_mrp`). Make sure Celery is configured and running for API exports to work.
+The API export path uses `outputs.models.Export` with `output_type=OUTPUT_TYPE_STREAM` and queues the task `invoicing.exporters.mrp.v2.tasks.send_invoices_to_mrp` through `pragmatic.utils.dispatch_task`, so it runs as a job of whichever queue `PRAGMATIC_TASK_DECORATOR` configures (RQ or Celery). Make sure that worker is running for API exports to work.
+
+The task returns one result dict per invoice (`invoice_number`, `request_id`, `status` and, on failure, `error`) and records each result in the invoice's `ExportItem`. To send invoices from your own code, create the export with the exporter (`output_type=OUTPUT_TYPE_STREAM`, `queryset=...`) and its `save_export()`, then call the task. Pass `send_summary_email=False` when your code reports the results itself; otherwise the export creator also gets the summary email described below.
 
 Invoices are processed **one by one**. If a particular invoice fails XML generation or XSD validation, it is skipped, marked as a failure, and included in the summary email, while the rest of the invoices continue to be sent. Only fatal errors (for example, missing exporter configuration) abort the whole export; in that case the export is marked as failed and the email contains the fatal error message.
 

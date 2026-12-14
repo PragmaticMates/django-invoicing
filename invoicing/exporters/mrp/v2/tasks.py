@@ -18,7 +18,19 @@ task = get_task_decorator("exports")
 
 
 @task
-def send_invoices_to_mrp(export_id, manager_class):
+def send_invoices_to_mrp(export_id, manager_class, send_summary_email=True):
+    """
+    Send the invoices of an export to the MRP server, one request per invoice.
+
+    Args:
+        export_id: ID of the Export whose items are sent
+        manager_class: the manager instance whose INVOICING_MANAGERS entry holds the API_URL
+        send_summary_email: email the export creator a summary of the results; a caller that reports
+            the results itself (e.g. together with further processing) passes False
+
+    Returns:
+        list: one result dict per processed invoice (invoice_number, request_id, status and, on failure, error)
+    """
     export = Export.objects.get(id=export_id)
 
     export.status = Export.STATUS_PROCESSING
@@ -34,8 +46,9 @@ def send_invoices_to_mrp(export_id, manager_class):
         logger.error(f"Sending to MRP failed, no exporter found.")
         export.status = Export.STATUS_FAILED
         export.save(update_fields=['status'])
-        _send_mail_with_summary(export.creator, [], fatal_error=_('No exporter found for this export.'))
-        return
+        if send_summary_email:
+            _send_mail_with_summary(export.creator, [], fatal_error=_('No exporter found for this export.'))
+        return results
 
     try:
         # important - set export_per_item, to split export items to multiple outputs
@@ -76,9 +89,10 @@ def send_invoices_to_mrp(export_id, manager_class):
 
         export.save(update_fields=['status'])
 
-        # Always send email summary to user
-        _send_mail_with_summary(export.creator, results, fatal_error=fatal_error)
+        if send_summary_email:
+            _send_mail_with_summary(export.creator, results, fatal_error=fatal_error)
 
+    return results
 
 def _send_request_per_invoice_item(invoice, xml_string, export, api_url):
     """

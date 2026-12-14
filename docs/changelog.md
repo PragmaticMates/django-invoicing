@@ -1,5 +1,9 @@
 # Changelog
 
+## 15.2.0
+
+- MRP v2: `send_invoices_to_mrp(export_id, manager, send_summary_email=True)` returns one result per invoice (`invoice_number`, `request_id`, `status` and, on failure, `error`); it used to return nothing. A caller that reports the results itself, e.g. one that emails customers only the invoices MRP accepted, passes `send_summary_email=False` so the export creator does not get the summary email as well. The admin action keeps sending it.
+
 ## 15.1.0
 
 - The HTML invoice (and the PDF made from it) leaves out the quantity, unit and price (before VAT) columns when every item is one piece without a unit or discount: the line price would only repeat the unit price. The unit price stays, as an invoice must show it (Directive 2006/112/EC, art. 226). `Invoice.has_quantities` tells whether the columns are needed.

@@ -79,6 +79,12 @@ def send_invoices_to_mrp(export_id, manager_class, send_summary_email=True):
         logger.exception(f"Fatal error during MRP export: {e}")
         fatal_error = str(e)
     finally:
+        # Items a fatal error left unsent must not look as if their export were still running
+        export.items.filter(result='').update(
+            result=ExportItem.RESULT_FAILURE,
+            detail=str(_('The export stopped before this invoice was sent.')),
+        )
+
         # Always update export status
         if fatal_error:
             export.status = Export.STATUS_FAILED

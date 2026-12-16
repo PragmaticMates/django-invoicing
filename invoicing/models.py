@@ -444,7 +444,12 @@ class Invoice(models.Model):
         if self.item_set.exists() and not self.item_set.filter(tax_rate=None).exists():
             return False
 
-        return self.taxation_policy.is_reverse_charge(self.supplier_vat_id, self.customer_vat_id)
+        taxation_policy = self.taxation_policy
+        if taxation_policy is None:
+            # no taxation policy (e.g. a supplier outside the EU): no reverse charge
+            return False
+
+        return taxation_policy.is_reverse_charge(self.supplier_vat_id, self.customer_vat_id)
 
     @property
     def vat_summary(self):

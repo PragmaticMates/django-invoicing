@@ -427,6 +427,13 @@ class TestInvoice:
         result = invoice.is_reverse_charge()
         assert isinstance(result, bool)
 
+    def test_invoice_is_reverse_charge_without_taxation_policy_is_false(self, invoice_factory):
+        """A supplier outside the EU has no taxation policy: no reverse charge instead of an AttributeError."""
+        invoice = invoice_factory(supplier_country='AF', customer_country='AF')
+
+        assert invoice.taxation_policy is None
+        assert invoice.is_reverse_charge() is False
+
 
 @pytest.mark.django_db
 @pytest.mark.models

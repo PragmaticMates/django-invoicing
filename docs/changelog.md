@@ -1,5 +1,11 @@
 # Changelog
 
+## 15.2.1
+
+- MRP v2: an invoice whose XML cannot be built (any error, not only a failed XSD validation) fails on its own; it used to stop the whole export, so none of the invoices were sent.
+- MRP v2: `send_invoices_to_mrp` marks the items a fatal error left unsent as failed (*The export stopped before this invoice was sent.*); they used to stay blank, as if their export were still running.
+- `Invoice.is_reverse_charge()` returns `False` for an invoice without a taxation policy (a supplier outside the EU) instead of raising `AttributeError`; the HTML invoice and the MRP v2 export call it.
+
 ## 15.2.0
 
 - MRP v2: `send_invoices_to_mrp(export_id, manager, send_summary_email=True)` returns one result per invoice (`invoice_number`, `request_id`, `status` and, on failure, `error`); it used to return nothing. A caller that reports the results itself, e.g. one that emails customers only the invoices MRP accepted, passes `send_summary_email=False` so the export creator does not get the summary email as well. The admin action keeps sending it.

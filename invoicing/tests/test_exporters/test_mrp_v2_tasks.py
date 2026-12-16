@@ -87,6 +87,38 @@ class TestSendInvoicesToMrp:
             ExportItem.RESULT_FAILURE
         }
 
+    def test_invoice_that_cannot_be_exported_fails_alone(self, mrp_export):
+        failing, sent = Invoice.objects.order_by('id')
+        get_invoice_element = IssuedInvoiceMrpListExporter.get_invoice_element
+
+        def get_invoice_element_failing(exporter, invoice):
+            if invoice == failing:
+                raise AttributeError('broken invoice')
+            return get_invoice_element(exporter, invoice)
+
+        with patch.object(requests, 'post', return_value=mrp_response()) as post, patch.object(
+            IssuedInvoiceMrpListExporter, 'get_invoice_element', get_invoice_element_failing
+        ):
+            results = send_invoices_to_mrp(mrp_export.id, MrpIssuedManager(), send_summary_email=False)
+
+        assert post.call_count == 1
+        assert {(result['invoice_number'], result['status']) for result in results} == {
+            (failing.number, 'error'),
+            (sent.number, 'success'),
+        }
+        assert 'broken invoice' in next(result['error'] for result in results if result['status'] == 'error')
+
+    def test_fatal_error_marks_unsent_items_failed(self, mrp_export):
+        from outputs.models import Export, ExportItem
+
+        with patch.object(IssuedInvoiceMrpListExporter, 'export', side_effect=RuntimeError('boom')):
+            results = send_invoices_to_mrp(mrp_export.id, MrpIssuedManager(), send_summary_email=False)
+
+        mrp_export.refresh_from_db()
+        assert results == []
+        assert mrp_export.status == Export.STATUS_FAILED
+        assert list(mrp_export.items.values_list('result', flat=True)) == [ExportItem.RESULT_FAILURE] * 2
+
     def test_summary_email_sent_by_default(self, mrp_export, mailoutbox):
         with patch.object(requests, 'post', return_value=mrp_response()):
             send_invoices_to_mrp(mrp_export.id, MrpIssuedManager())

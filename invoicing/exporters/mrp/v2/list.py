@@ -263,6 +263,10 @@ class InvoiceMrpListExporterMixin(ExporterMixin):
             except (ValueError, etree.Error) as e:
                 logger.error(f"XML validation failed for invoice {invoice.number}: {e}")
                 outputs.append({"invoice": invoice, "error": str(e)})
+            except Exception as e:
+                # one invoice that cannot be exported must not stop the others
+                logger.exception(f"XML generation failed for invoice {invoice.number}: {e}")
+                outputs.append({"invoice": invoice, "error": f"Unexpected error: {e}"})
 
     def xml_to_string(self, xml):
         """

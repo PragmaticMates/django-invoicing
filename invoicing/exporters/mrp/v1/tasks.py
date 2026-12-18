@@ -18,6 +18,9 @@ def mail_exported_invoices_mrp_v1(export_id, exporter_subclass_paths, filename=N
     """MRP v1 export task - combines 3 XML exporters into a single zip file."""
     export = Export.objects.get(id=export_id)
 
+    # the zip is e-mailed under this name: without one it would arrive as an unnamed attachment
+    filename = filename or import_string(export.exporter_path).filename
+
     export.status = Export.STATUS_PROCESSING
     export.save(update_fields=['status'])
 

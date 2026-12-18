@@ -1,6 +1,8 @@
 import logging
 
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
 from invoicing.exporters.mixins import InvoiceManagerMixin
@@ -47,6 +49,12 @@ class MrpV1Manager(InvoiceManagerMixin):
             ]
         from invoicing.exporters.mrp.v1.tasks import mail_exported_invoices_mrp_v1
         from pragmatic.utils import dispatch_task
-        dispatch_task(mail_exported_invoices_mrp_v1, export.id, exporter_subclass_paths=exporter_subclass_paths)
+        dispatch_task(
+            mail_exported_invoices_mrp_v1,
+            export.id,
+            exporter_subclass_paths=exporter_subclass_paths,
+            filename=exporter.get_filename(),
+            language=translation.get_language() or settings.LANGUAGE_CODE,
+        )
 
     export_list_mrp.short_description = _('Export to MRP v1 (XML)')

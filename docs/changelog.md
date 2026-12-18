@@ -1,5 +1,9 @@
 # Changelog
 
+## 15.2.2
+
+- MRP v1: the e-mailed zip is attached under the exporter's filename (`MRP_invoice_export.zip` by default); `MrpV1Manager.export_list_mrp` did not pass one to the task, so it arrived as an unnamed attachment. The task also falls back to the exporter's filename for jobs queued without one, and the export is now built in the language of the request.
+
 ## 15.2.1
 
 - MRP v2: an invoice whose XML cannot be built (any error, not only a failed XSD validation) fails on its own; it used to stop the whole export, so none of the invoices were sent.

@@ -450,6 +450,9 @@ class TestMrpV1Manager:
             exporter_subclass_paths = call_args[1]['exporter_subclass_paths']
             assert exporter_subclass_paths is not None
             assert len(exporter_subclass_paths) == 3  # Should have 3 exporter subclasses
+            # the zip is e-mailed under the exporter's filename, in the language of the request
+            assert call_args[1]['filename'] == manager.exporter_class.filename
+            assert call_args[1]['language']
 
 
 @pytest.mark.django_db

@@ -39,7 +39,31 @@ class InvoiceMrpListExporterMixin(ExporterMixin):
 
     def __init__(self, user, recipients, **kwargs):
         self.outputs = []
+        self.pinned_export = None
         super().__init__(user, recipients, **kwargs)
+
+    def pin_to_export(self, export):
+        """
+        Export the invoices of a saved export, those of its items, instead of evaluating the export's filter again.
+
+        A deferred job (``send_invoices_to_mrp``) rebuilds the exporter from the stored query string. The export's
+        own items, created by ``save_export()`` when it was started, can change what that query string selects:
+        a filter on the export state of the invoices (e.g. "not sent yet") would no longer select any of them,
+        and nothing would be sent. The items are what the user confirmed.
+        """
+        self.pinned_export = export
+
+    def get_export_queryset(self):
+        """
+        The invoices to write: ``get_queryset()``, or the items of the pinned export within the exporter's base
+        queryset, unfiltered: that of the filter of a ``FilterExporterMixin`` exporter (``get_whole_queryset()``,
+        which may restrict it to the user), else ``queryset``.
+        """
+        if self.pinned_export is None:
+            return self.get_queryset()
+
+        base_queryset = self.filter.queryset if getattr(self, 'filter', None) is not None else self.queryset
+        return base_queryset.filter(pk__in=self.pinned_export.items.values('object_id'))
 
     @staticmethod
     def order_number(invoice):
@@ -220,7 +244,7 @@ class InvoiceMrpListExporterMixin(ExporterMixin):
         mrpks_data = etree.Element("MRPKSData", version="2.0")
         invoices_container = etree.SubElement(mrpks_data, self.get_invoice_root_element())
 
-        for invoice in self.get_queryset():
+        for invoice in self.get_export_queryset():
             invoice_element = self.get_invoice_element(invoice)
             invoices_container.append(invoice_element)
 
@@ -245,7 +269,7 @@ class InvoiceMrpListExporterMixin(ExporterMixin):
         The outputs can be retrieved later using get_outputs_per_item().
         This method is used when export_per_item=True.
         """
-        for invoice in self.get_queryset():
+        for invoice in self.get_export_queryset():
             try:
                 invoice_element = self.get_invoice_element(invoice)
 
